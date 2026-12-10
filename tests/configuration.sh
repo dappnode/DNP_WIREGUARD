@@ -75,6 +75,16 @@ before=$(hashes)
 if "$configure" >/dev/null 2>&1; then fail 'custom server option discarded'; fi
 [[ $(hashes) == "$before" ]] || fail 'custom server rejection changed files'
 mv "$work/server-profile" "$DATA_DIR/wg_confs/wg0.conf"
+# Images before 0.1.5 wrote the stock NAT rules with `-o eth0`. They are not a
+# customisation: accept them and render the current `-o eth+` rules.
+cp "$DATA_DIR/wg_confs/wg0.conf" "$work/server-profile"
+sed -i 's/-o eth+ -j MASQUERADE/-o eth0 -j MASQUERADE/' "$DATA_DIR/wg_confs/wg0.conf"
+[[ $(grep -c -- '-o eth0 -j MASQUERADE' "$DATA_DIR/wg_confs/wg0.conf") == 2 ]] || fail 'legacy fixture not created'
+"$configure" --preflight >/dev/null || fail 'legacy eth0 server rules rejected'
+"$configure"
+! grep -Fq -- '-o eth0' "$DATA_DIR/wg_confs/wg0.conf" || fail 'legacy eth0 rules not rewritten'
+cmp -s "$DATA_DIR/wg_confs/wg0.conf" "$work/server-profile" || fail 'legacy eth0 migration changed more than the NAT rules'
+rm "$work/server-profile"
 cp "$DATA_DIR/peer_dappnode_admin/peer_dappnode_admin.conf" "$work/client-profile"
 sed -i '/^Address =/a MTU = 1280' "$DATA_DIR/peer_dappnode_admin/peer_dappnode_admin.conf"
 before=$(hashes)

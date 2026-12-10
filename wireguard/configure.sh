@@ -84,6 +84,9 @@ server_conf="$data/wg_confs/wg0.conf"
 if [[ ! -e $server_conf && -f $data/wg0.conf ]]; then server_conf="$data/wg0.conf"; fi
 post_up='iptables -A FORWARD -i %i -j ACCEPT; iptables -A FORWARD -o %i -j ACCEPT; iptables -t nat -A POSTROUTING -o eth+ -j MASQUERADE'
 post_down='iptables -D FORWARD -i %i -j ACCEPT; iptables -D FORWARD -o %i -j ACCEPT; iptables -t nat -D POSTROUTING -o eth+ -j MASQUERADE'
+# Images before 0.1.5 generated the same rules with `-o eth0`; eth+ is a superset, so accept and rewrite them.
+legacy_post_up=${post_up/'-o eth+'/'-o eth0'}
+legacy_post_down=${post_down/'-o eth+'/'-o eth0'}
 if [[ -f $server_conf ]]; then
     [[ -s $data/server/privatekey-server ]] || fail 'Existing server key is missing; refusing to replace its identity.'
     [[ $(sed -n 's/^PrivateKey = //p' "$server_conf") == "$(cat "$data/server/privatekey-server")" ]] || fail 'Saved server configuration and private key disagree.'
@@ -91,8 +94,8 @@ if [[ -f $server_conf ]]; then
     while IFS= read -r line; do
         case $line in
             ''|'#'*|'[Interface]'|'[Peer]'|Address\ =*|ListenPort\ =*|PrivateKey\ =*|PublicKey\ =*|PresharedKey\ =*|AllowedIPs\ =*) ;;
-            "PostUp = $post_up"|"PostDown = $post_down") ;;
-            *) fail 'Custom server configuration requires manual migration.' ;;
+            "PostUp = $post_up"|"PostDown = $post_down"|"PostUp = $legacy_post_up"|"PostDown = $legacy_post_down") ;;
+            *) fail "Custom server configuration requires manual migration (unsupported line in ${server_conf#"$data"/}: ${line%%=*})." ;;
         esac
     done < "$server_conf"
 fi
