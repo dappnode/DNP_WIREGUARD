@@ -53,7 +53,7 @@ Its config volume is read-only. The VPN service is the only config writer.
 Generated files belong to Dappnode's UID/GID `1000:1000`, mode `0600`.
 APK selects signed WireGuard tools for the target architecture.
 Both images require CA bundles at least `20261020-r0` for RHSB-2026-012; Node is
-pinned to the patched 24.22.1 LTS image.
+pinned to the patched 24.24.0 LTS image.
 
 ## Upgrade and rollback
 

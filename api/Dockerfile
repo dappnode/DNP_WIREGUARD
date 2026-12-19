@@ -1,4 +1,4 @@
-FROM node:24.22.3-alpine3.23 AS base
+FROM node:24.24.0-alpine3.24 AS base
 WORKDIR /app
 RUN apk add --no-cache libqrencode-tools \
     'ca-certificates>=20261020-r0' 'ca-certificates-bundle>=20261020-r0' && \
